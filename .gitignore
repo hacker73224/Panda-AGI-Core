@@ -221,3 +221,33 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Panda V8 exclusions
+.venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+*.key
+*.pem
+*.db
+*.sqlite*
+*.safetensors
+*.npz
+*.pt
+*.pth
+*.gguf
+datasets/
+checkpoints/
+memory/
+logs/
+models/
+backups/
+tokenizer/
+.DS_Store
+.gpu.lock/
+*.jsonl
+*.model
+*.vocab
+*.log
+*.bak

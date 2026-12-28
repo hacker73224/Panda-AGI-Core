@@ -1,0 +1,13 @@
+# Panda V8
+Independent randomly initialized ~97.5M dense Transformer, tied embeddings, RoPE, RMSNorm and SwiGLU. Uses local Qwen as a response teacher, not at inference. No paid APIs.
+Run from Terminal:
+* `./panda pipeline` — collect 1000 accepted examples, 100 pretraining steps, 100 instruction steps and neural-only tests. This is a smoke run, not a conversational model.
+* `./panda dashboard` — read-only web monitor on http://127.0.0.1:8788, separate Terminal.
+* `./panda collect --target 10000` — cumulative collection, max 50000. Teacher and student must not run concurrently.
+* `./panda pretrain --steps 1000` then `.../panda sft --steps 1000`. Steps are ADDITIONAL on resume. Use --seq 512 only if memory allows; default 256 and batch 1. SFT ignores examples that do not fit, and masks prompt losses. Checkpoints every 100 steps or clean completion.
+* If corpus, sequence, batch or learning rate changes, use --new-cycle to archive the old resume and initialize from latest phase weights. New pretraining does NOT automatically overwrite existing SFT weights: for a fresh SFT from improved pretraining, manually move existing SFT checkpoint files into a separate backup directory before invoking SFT. Never remove checkpoint files blindly.
+* `.../panda benchmark`, `.../panda chat`: teacher-free greedy inference. Exact held-out test generated outside collector operand range. Open-ended answers need human review.
+* Ctrl+C requests checkpoint on training interruption; abrupt power loss can lose work since latest checkpoint, especially with ExFAT. Keep backups on a separate device. If a process was killed and .gpu.lock remains, verify PID no longer running before removing the lock. No auto launch at login.
+Data: locally generated arithmetic is exact-verified; Qwen examples are format/duplicate checked only and may contain errors. Existing V6 reference prose is optionally reused with document-level splitting. Teacher question hash gives stable split; semantic overlap can remain. Tokenizer learns on train only, freezes on first creation (byte fallback for Telugu); more data does not automatically expand vocabulary.
+Pretraining and SFT use float32 parameters for stability, not mixed precision. MLX memory checks are reactive, not hard OS memory guarantees; close heavy apps, stop if memory pressure/swap grows. Training is limited by local throughput and data quality; 100M parameters cannot retain all 7B capabilities. No autonomous computer control, voice or vision is implemented.
+Tests here: standard-library data tests, Python compile and shell syntax. MLX execution, GPU performance and optimizer restore need Mac verification.

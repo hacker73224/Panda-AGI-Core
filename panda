@@ -1,0 +1,41 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+
+if [[ -f "$PWD/.venv/bin/activate" ]]; then
+    source "$PWD/.venv/bin/activate"
+else
+    echo "Python environment missing."
+    echo "Run python3 -m venv .venv"
+    echo "Then run .venv/bin/python -m pip install -r requirements.txt"
+    exit 1
+fi
+
+mode="${1:-help}"
+if [[ $# -gt 0 ]]; then shift; fi
+if [[ "$mode" == "dashboard" ]]; then exec python -u dashboard.py "$@"; fi
+if [[ "$mode" == "test" ]]; then exec python -m unittest -v test_data.py; fi
+if [[ "$mode" == "help" ]]; then
+  echo "panda collect --target 1000 | pretrain --steps 100 | sft --steps 100 | pipeline | benchmark | chat | dashboard | test | smoke"
+  exit 0
+fi
+LOCK="$PWD/.gpu.lock"
+if ! mkdir "$LOCK" 2>/dev/null; then
+  echo "Another V8 GPU job or stale lock exists: $LOCK"; cat "$LOCK/pid" 2>/dev/null || true; exit 1
+fi
+echo $$ > "$LOCK/pid"
+trap 'rm -f "$LOCK/pid"; rmdir "$LOCK"' EXIT
+case "$mode" in
+smoke) caffeinate -i python -u smoke.py "$@" ;;
+collect) caffeinate -i python -u collect.py "$@" ;;
+pretrain|sft) caffeinate -i python -u train.py train --phase "$mode" "$@" ;;
+benchmark|chat) caffeinate -i python -u train.py "$mode" "$@" ;;
+pipeline)
+  caffeinate -i python -u smoke.py
+  caffeinate -i python -u collect.py --target 1000
+  caffeinate -i python -u train.py train --phase pretrain --steps 100
+  caffeinate -i python -u train.py train --phase sft --steps 100
+  caffeinate -i python -u train.py benchmark
+  ;;
+*) echo "Unknown mode: $mode"; exit 2 ;;
+esac
